@@ -2,11 +2,9 @@ from flask import Flask, jsonify, render_template_string, request
 
 app = Flask(__name__)
 
-# Server-side private contact (not rendered in frontend UI)
-PRIVATE_ALERT_EMAIL = "raiattiq25@gmail.com"
-PRIVATE_ALERT_PHONE = "923241700913"
+ALERT_EMAIL = "raiattiq25@gmail.com"
 
-HTML_PAGE = """<!DOCTYPE html>
+HTML_PAGE = r"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -55,9 +53,7 @@ HTML_PAGE = """<!DOCTYPE html>
     <div id="alertBox" class="alert-banner">
       <div style="color:var(--red); font-weight:700;">SECURITY ALERT TRIGGERED</div>
       <div id="alertDetail" style="margin-top:6px; font-size:14px;"></div>
-      <div id="dispatchStatus" style="margin-top:6px; font-size:12px; color:var(--muted);">
-        Dispatching automated alert to <b>raiattiq25@gmail.com</b>...
-      </div>
+      <div id="dispatchStatus" style="margin-top:6px; font-size:12px; color:var(--muted);"></div>
     </div>
 
     <div id="loginBox" class="card" style="max-width:420px; margin:30px auto;">
@@ -109,7 +105,7 @@ HTML_PAGE = """<!DOCTYPE html>
   </div>
 
   <script>
-    const ALERT_EMAIL = "raiattiq25@gmail.com";
+    const TARGET_EMAIL = "raiattiq25@gmail.com";
 
     let currentUser = null;
     let currentRole = null;
@@ -124,11 +120,57 @@ HTML_PAGE = """<!DOCTYPE html>
 
     function sendAlert(eventType, actor, info) {
       const now = new Date().toLocaleString();
-      const summary = `${eventType} — ${info} (User:${actor})`;
+      const summary = `${eventType} — ${info} (User: ${actor})`;
 
       document.getElementById("alertDetail").textContent = summary;
       document.getElementById("dispatchStatus").innerHTML =
-        `Automated alert sent to <b>${ALERT_EMAIL}</b>`; document.getElementById("alertBox").style.display = "block";  const logsList = document.getElementById("logsList"); if (logsList.textContent.includes("No violations recorded")) { logsList.innerHTML = ""; } const row = document.createElement("div"); row.className = "log-box"; row.innerHTML = `<strong>[${now}] ${eventType}</strong><br>User:${actor} | ${info}`; logsList.prepend(row);  // Automatic background trigger to Flask backend fetch("/api/alert", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ event_type: eventType, user: actor, details: info, time: now }) }).catch((err) => console.error("Alert dispatch error:", err)); }  function login() { const msg = document.getElementById("loginMsg"); const userEl = document.getElementById("userInput"); const passEl = document.getElementById("passInput");  if (lockedOut) { msg.textContent = "Locked due to repeated failed logins. Alert sent."; return; }  const u = (userEl && userEl.value ? userEl.value : "").trim() \vert{}\vert{} "Attiq"; const p = (passEl && passEl.value ? passEl.value : "").trim();  if (p === "admin123" \vert{}\vert{} p === "staff123") { currentUser = u; currentRole = p === "admin123" ? "admin" : "staff"; wrongCount = 0; msg.textContent = ""; document.getElementById("loginBox").classList.add("hidden"); document.getElementById("appBox").classList.remove("hidden"); const badgeCls = currentRole === "admin" ? "pill-admin" : "pill-staff"; document.getElementById("statusBadge").innerHTML = `<b>${currentUser}</b> <span class="pill ${badgeCls}">${currentRole.toUpperCase()}</span>`;
+        `Automated alert sent to <b>${TARGET_EMAIL}</b>`;
+      document.getElementById("alertBox").style.display = "block";
+
+      const logsList = document.getElementById("logsList");
+      if (logsList.textContent.includes("No violations recorded")) {
+        logsList.innerHTML = "";
+      }
+      const row = document.createElement("div");
+      row.className = "log-box";
+      row.innerHTML = `<strong>[${now}] ${eventType}</strong><br>User: ${actor} | ${info}`;
+      logsList.prepend(row);
+
+      fetch("/api/alert", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          event_type: eventType,
+          user: actor,
+          details: info,
+          time: now
+        })
+      }).catch((err) => console.error("Alert dispatch error:", err));
+    }
+
+    function login() {
+      const msg = document.getElementById("loginMsg");
+      const userEl = document.getElementById("userInput");
+      const passEl = document.getElementById("passInput");
+
+      if (lockedOut) {
+        msg.textContent = "Locked due to repeated failed logins. Alert sent.";
+        return;
+      }
+
+      const u = (userEl && userEl.value ? userEl.value : "").trim() || "Attiq";
+      const p = (passEl && passEl.value ? passEl.value : "").trim();
+
+      if (p === "admin123" || p === "staff123") {
+        currentUser = u;
+        currentRole = p === "admin123" ? "admin" : "staff";
+        wrongCount = 0;
+        msg.textContent = "";
+        document.getElementById("loginBox").classList.add("hidden");
+        document.getElementById("appBox").classList.remove("hidden");
+        const badgeCls = currentRole === "admin" ? "pill-admin" : "pill-staff";
+        document.getElementById("statusBadge").innerHTML =
+          `<b>${currentUser}</b> <span class="pill ${badgeCls}">${currentRole.toUpperCase()}</span>`;
         renderInv();
       } else {
         wrongCount++;
@@ -162,4 +204,54 @@ HTML_PAGE = """<!DOCTYPE html>
             <td style="color:${low ? "var(--red)" : "var(--green)"}; font-weight:700;">
               ${low ? "Low Stock" : "Normal"}
             </td>
-            <td><button type="button" class="btn-del" onclick="remove
+            <td><button type="button" class="btn-del" onclick="removeItem(${idx})">Delete</button></td>
+          </tr>
+        `;
+      });
+    }
+
+    function addItem() {
+      const name = (document.getElementById("nameInput").value || "").trim();
+      const qty = parseInt(document.getElementById("qtyInput").value, 10);
+      if (!name || Number.isNaN(qty) || qty <= 0) {
+        alert("Enter a valid item name and positive quantity.");
+        return;
+      }
+      if (qty > 500) {
+        sendAlert("Bulk Quantity Anomaly", currentUser, `Added ${qty} units of ${name}`);
+      }
+      inventory.push({ name, qty });
+      document.getElementById("nameInput").value = "";
+      document.getElementById("qtyInput").value = "";
+      renderInv();
+    }
+
+    function removeItem(idx) {
+      const target = inventory[idx];
+      if (currentRole !== "admin") {
+        sendAlert("Unauthorized Delete", currentUser, `Attempted to delete '${target.name}'`);
+        alert("Blocked: Staff cannot delete stock. Security alert logged.");
+        return;
+      }
+      inventory.splice(idx, 1);
+      renderInv();
+    }
+  </script>
+</body>
+</html>"""
+
+@app.route("/")
+def home():
+    return render_template_string(HTML_PAGE)
+
+@app.route("/api/alert", methods=["POST"])
+def receive_alert():
+    data = request.get_json(silent=True) or {}
+    print(
+        f"[ALERT] {data.get('event_type')} | User: {data.get('user')} | "
+        f"Details: {data.get('details')} | Target: {ALERT_EMAIL}"
+    )
+    return jsonify({"status": "dispatched"}), 200
+
+if __name__ == "__main__":
+    app.run(debug=True)

@@ -1,6 +1,10 @@
-from flask import Flask, render_template_string
+from flask import Flask, jsonify, render_template_string, request
 
 app = Flask(__name__)
+
+# Server-side private contact (not rendered in frontend UI)
+PRIVATE_ALERT_EMAIL = "raiattiq25@gmail.com"
+PRIVATE_ALERT_PHONE = "923241700913"
 
 HTML_PAGE = """<!DOCTYPE html>
 <html lang="en">
@@ -30,7 +34,6 @@ HTML_PAGE = """<!DOCTYPE html>
     input, button { width: 100%; padding: 10px 12px; margin-bottom: 10px; border-radius: 6px; border: 1px solid #334155; background: #0F172A; color: var(--text); font-size: 14px; }
     button { background: var(--blue); color: #05080F; font-weight: 700; border: none; cursor: pointer; }
     .btn-del { background: var(--red); color: #fff; width: auto; padding: 6px 12px; margin: 0; }
-    .btn-wa { display: inline-block; margin-top: 10px; padding: 9px 14px; border-radius: 6px; background: #25D366; color: #05080F; font-weight: 700; text-decoration: none; font-size: 13px; }
     .alert-banner { display: none; background: rgba(239, 68, 68, 0.14); border: 1px solid var(--red); border-radius: 10px; padding: 15px; margin-bottom: 18px; }
     table { width: 100%; border-collapse: collapse; margin-top: 8px; }
     th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); font-size: 14px; }
@@ -52,12 +55,9 @@ HTML_PAGE = """<!DOCTYPE html>
     <div id="alertBox" class="alert-banner">
       <div style="color:var(--red); font-weight:700;">SECURITY ALERT TRIGGERED</div>
       <div id="alertDetail" style="margin-top:6px; font-size:14px;"></div>
-      <div style="margin-top:6px; font-size:12px; color:var(--muted);">
-        Alert Target: <b>raiattiq25@gmail.com</b> &amp; <b>03241700913</b>
+      <div id="dispatchStatus" style="margin-top:6px; font-size:12px; color:var(--muted);">
+        Dispatching automated alert to <b>raiattiq25@gmail.com</b>...
       </div>
-      <a id="waLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-wa">
-        Send Alert to 03241700913 (WhatsApp)
-      </a>
     </div>
 
     <div id="loginBox" class="card" style="max-width:420px; margin:30px auto;">
@@ -110,7 +110,6 @@ HTML_PAGE = """<!DOCTYPE html>
 
   <script>
     const ALERT_EMAIL = "raiattiq25@gmail.com";
-    const ALERT_PHONE = "923241700913";
 
     let currentUser = null;
     let currentRole = null;
@@ -125,49 +124,11 @@ HTML_PAGE = """<!DOCTYPE html>
 
     function sendAlert(eventType, actor, info) {
       const now = new Date().toLocaleString();
-      const summary = `${eventType} — ${info} (User: ${actor})`;
+      const summary = `${eventType} — ${info} (User:${actor})`;
 
       document.getElementById("alertDetail").textContent = summary;
-      document.getElementById("alertBox").style.display = "block";
-
-      const waText = encodeURIComponent(
-        `[SECURE NET ALERT]\\nEvent: ${eventType}\\nUser: ${actor}\\nDetails: ${info}\\nTime: ${now}\\nEmail: ${ALERT_EMAIL}`
-      );
-      document.getElementById("waLink").href = `https://wa.me/${ALERT_PHONE}?text=${waText}`;
-
-      const logsList = document.getElementById("logsList");
-      if (logsList.textContent.includes("No violations recorded")) {
-        logsList.innerHTML = "";
-      }
-      const row = document.createElement("div");
-      row.className = "log-box";
-      row.innerHTML = `<strong>[${now}] ${eventType}</strong><br>User: ${actor} | ${info}`;
-      logsList.prepend(row);
-    }
-
-    function login() {
-      const msg = document.getElementById("loginMsg");
-      const userEl = document.getElementById("userInput");
-      const passEl = document.getElementById("passInput");
-
-      if (lockedOut) {
-        msg.textContent = "Locked due to repeated failed logins. Alert sent.";
-        return;
-      }
-
-      const u = (userEl && userEl.value ? userEl.value : "").trim() || "Attiq";
-      const p = (passEl && passEl.value ? passEl.value : "").trim();
-
-      if (p === "admin123" || p === "staff123") {
-        currentUser = u;
-        currentRole = p === "admin123" ? "admin" : "staff";
-        wrongCount = 0;
-        msg.textContent = "";
-        document.getElementById("loginBox").classList.add("hidden");
-        document.getElementById("appBox").classList.remove("hidden");
-        const badgeCls = currentRole === "admin" ? "pill-admin" : "pill-staff";
-        document.getElementById("statusBadge").innerHTML =
-          `<b>${currentUser}</b> <span class="pill ${badgeCls}">${currentRole.toUpperCase()}</span>`;
+      document.getElementById("dispatchStatus").innerHTML =
+        `Automated alert sent to <b>${ALERT_EMAIL}</b>`; document.getElementById("alertBox").style.display = "block";  const logsList = document.getElementById("logsList"); if (logsList.textContent.includes("No violations recorded")) { logsList.innerHTML = ""; } const row = document.createElement("div"); row.className = "log-box"; row.innerHTML = `<strong>[${now}] ${eventType}</strong><br>User:${actor} | ${info}`; logsList.prepend(row);  // Automatic background trigger to Flask backend fetch("/api/alert", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ event_type: eventType, user: actor, details: info, time: now }) }).catch((err) => console.error("Alert dispatch error:", err)); }  function login() { const msg = document.getElementById("loginMsg"); const userEl = document.getElementById("userInput"); const passEl = document.getElementById("passInput");  if (lockedOut) { msg.textContent = "Locked due to repeated failed logins. Alert sent."; return; }  const u = (userEl && userEl.value ? userEl.value : "").trim() \vert{}\vert{} "Attiq"; const p = (passEl && passEl.value ? passEl.value : "").trim();  if (p === "admin123" \vert{}\vert{} p === "staff123") { currentUser = u; currentRole = p === "admin123" ? "admin" : "staff"; wrongCount = 0; msg.textContent = ""; document.getElementById("loginBox").classList.add("hidden"); document.getElementById("appBox").classList.remove("hidden"); const badgeCls = currentRole === "admin" ? "pill-admin" : "pill-staff"; document.getElementById("statusBadge").innerHTML = `<b>${currentUser}</b> <span class="pill ${badgeCls}">${currentRole.toUpperCase()}</span>`;
         renderInv();
       } else {
         wrongCount++;
@@ -201,45 +162,4 @@ HTML_PAGE = """<!DOCTYPE html>
             <td style="color:${low ? "var(--red)" : "var(--green)"}; font-weight:700;">
               ${low ? "Low Stock" : "Normal"}
             </td>
-            <td><button type="button" class="btn-del" onclick="removeItem(${idx})">Delete</button></td>
-          </tr>
-        `;
-      });
-    }
-
-    function addItem() {
-      const name = (document.getElementById("nameInput").value || "").trim();
-      const qty = parseInt(document.getElementById("qtyInput").value, 10);
-      if (!name || Number.isNaN(qty) || qty <= 0) {
-        alert("Enter a valid item name and positive quantity.");
-        return;
-      }
-      if (qty > 500) {
-        raiseAlert("Bulk Quantity Anomaly", currentUser, `Added ${qty} units of ${name}`);
-      }
-      inventory.push({ name, qty });
-      document.getElementById("nameInput").value = "";
-      document.getElementById("qtyInput").value = "";
-      renderInv();
-    }
-
-    function removeItem(idx) {
-      const target = inventory[idx];
-      if (currentRole !== "admin") {
-        sendAlert("Unauthorized Delete", currentUser, `Attempted to delete '${target.name}'`);
-        alert("Blocked: Staff cannot delete stock. Security alert logged.");
-        return;
-      }
-      inventory.splice(idx, 1);
-      renderInv();
-    }
-  </script>
-</body>
-</html>"""
-
-@app.route("/")
-def home():
-    return render_template_string(HTML_PAGE)
-
-if __name__ == "__main__":
-    app.run(debug=True)
+            <td><button type="button" class="btn-del" onclick="remove

@@ -1,4 +1,8 @@
-<!DOCTYPE html>
+from flask import Flask, render_template_string
+
+app = Flask(__name__)
+
+HTML_PAGE = """<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -25,7 +29,6 @@
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
     input, button { width: 100%; padding: 10px 12px; margin-bottom: 10px; border-radius: 6px; border: 1px solid #334155; background: #0F172A; color: var(--text); font-size: 14px; }
     button { background: var(--blue); color: #05080F; font-weight: 700; border: none; cursor: pointer; }
-    button:hover { opacity: 0.92; }
     .btn-del { background: var(--red); color: #fff; width: auto; padding: 6px 12px; margin: 0; }
     .btn-wa { display: inline-block; margin-top: 10px; padding: 9px 14px; border-radius: 6px; background: #25D366; color: #05080F; font-weight: 700; text-decoration: none; font-size: 13px; }
     .alert-banner { display: none; background: rgba(239, 68, 68, 0.14); border: 1px solid var(--red); border-radius: 10px; padding: 15px; margin-bottom: 18px; }
@@ -109,11 +112,6 @@
     const ALERT_EMAIL = "raiattiq25@gmail.com";
     const ALERT_PHONE = "923241700913";
 
-    // Optional EmailJS config (fill if configured on emailjs.com)
-    const EMAILJS_PUBLIC_KEY = "";
-    const EMAILJS_SERVICE_ID = "";
-    const EMAILJS_TEMPLATE_ID = "";
-
     let currentUser = null;
     let currentRole = null;
     let wrongCount = 0;
@@ -133,7 +131,7 @@
       document.getElementById("alertBox").style.display = "block";
 
       const waText = encodeURIComponent(
-        `[SECURE NET ALERT]\nEvent: ${eventType}\nUser: ${actor}\nDetails: ${info}\nTime: ${now}\nEmail: ${ALERT_EMAIL}`
+        `[SECURE NET ALERT]\\nEvent: ${eventType}\\nUser: ${actor}\\nDetails: ${info}\\nTime: ${now}\\nEmail: ${ALERT_EMAIL}`
       );
       document.getElementById("waLink").href = `https://wa.me/${ALERT_PHONE}?text=${waText}`;
 
@@ -145,20 +143,6 @@
       row.className = "log-box";
       row.innerHTML = `<strong>[${now}] ${eventType}</strong><br>User: ${actor} | ${info}`;
       logsList.prepend(row);
-
-      if (EMAILJS_PUBLIC_KEY && EMAILJS_SERVICE_ID && EMAILJS_TEMPLATE_ID && window.emailjs) {
-        try {
-          window.emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-            to_email: ALERT_EMAIL,
-            alert_type: eventType,
-            user_name: actor,
-            details: info,
-            time: now
-          });
-        } catch (e) {
-          console.error("Email send failed:", e);
-        }
-      }
     }
 
     function login() {
@@ -248,4 +232,11 @@
     }
   </script>
 </body>
-</html>
+</html>"""
+
+@app.route("/")
+def home():
+    return render_template_string(HTML_PAGE)
+
+if __name__ == "__main__":
+    app.run(debug=True)

@@ -1,242 +1,399 @@
-from flask import Flask, render_template_string
-
-app = Flask(__name__)
-
-HTML_PAGE = """<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SECURE NET - StockGuard AI</title>
+  <title>SECURE NET — StockGuard AI</title>
   <style>
     :root {
       --bg: #0B1220;
-      --card: #111827;
+      --surface: #111827;
       --border: #1E293B;
-      --blue: #00B4D8;
-      --green: #22C55E;
-      --red: #EF4444;
+      --accent: #00B4D8;
+      --ok: #22C55E;
+      --danger: #EF4444;
       --text: #F8FAFC;
       --muted: #94A3B8;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 20px; }
-    .wrap { max-width: 1000px; margin: 0 auto; }
-    .top { display: flex; justify-content: space-between; align-items: center; padding-bottom: 14px; margin-bottom: 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 10px; }
-    .logo { font-size: 20px; font-weight: 700; color: var(--blue); }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; margin-bottom: 18px; }
-    h2 { font-size: 17px; color: var(--blue); margin-bottom: 12px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
-    input, button { width: 100%; padding: 10px 12px; margin-bottom: 10px; border-radius: 6px; border: 1px solid #334155; background: #0F172A; color: var(--text); font-size: 14px; }
-    button { background: var(--blue); color: #05080F; font-weight: 700; border: none; cursor: pointer; }
-    .btn-del { background: var(--red); color: #fff; width: auto; padding: 6px 12px; margin: 0; }
-    .btn-wa { display: inline-block; margin-top: 10px; padding: 9px 14px; border-radius: 6px; background: #25D366; color: #05080F; font-weight: 700; text-decoration: none; font-size: 13px; }
-    .alert-banner { display: none; background: rgba(239, 68, 68, 0.14); border: 1px solid var(--red); border-radius: 10px; padding: 15px; margin-bottom: 18px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); font-size: 14px; }
-    th { color: var(--muted); }
-    .log-box { background: #0F172A; border-left: 3px solid var(--red); padding: 9px 12px; border-radius: 4px; margin-bottom: 8px; font-size: 13px; }
-    .pill { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
-    .pill-admin { background: rgba(34, 197, 94, 0.18); color: var(--green); border: 1px solid var(--green); }
-    .pill-staff { background: rgba(239, 68, 68, 0.18); color: var(--red); border: 1px solid var(--red); }
-    .hidden { display: none; }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      font-size: 17px;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+    }
+
+    input, button {
+      width: 100%;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      background: #0F172A;
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    button {
+      background: var(--accent);
+      color: #060A12;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:hover {
+      opacity: 0.92;
+    }
+
+    .btn-del {
+      width: auto;
+      margin: 0;
+      padding: 6px 12px;
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-wa {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 9px 14px;
+      border-radius: 6px;
+      background: #25D366;
+      color: #060A12;
+      font-weight: 700;
+      text-decoration: none;
+      font-size: 13px;
+    }
+
+    .alert-box {
+      display: none;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid var(--danger);
+      border-radius: 10px;
+      padding: 15px;
+      margin-bottom: 18px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    th {
+      color: var(--muted);
+    }
+
+    .log-entry {
+      background: #0F172A;
+      border-left: 3px solid var(--danger);
+      padding: 9px 12px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .badge-admin {
+      background: rgba(34, 197, 94, 0.18);
+      color: var(--ok);
+      border: 1px solid var(--ok);
+    }
+
+    .badge-staff {
+      background: rgba(239, 68, 68, 0.18);
+      color: var(--danger);
+      border: 1px solid var(--danger);
+    }
+
+    .hidden {
+      display: none;
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="top">
-      <div class="logo">SECURE NET | StockGuard AI</div>
-      <div id="statusBadge" style="font-size:13px; color:var(--muted);">Logged Out</div>
-    </div>
+  <div class="container">
+    <header>
+      <div class="brand">SECURE NET | StockGuard AI</div>
+      <div id="sessionInfo" style="font-size: 13px; color: var(--muted);">Logged Out</div>
+    </header>
 
-    <div id="alertBox" class="alert-banner">
-      <div style="color:var(--red); font-weight:700;">SECURITY ALERT TRIGGERED</div>
-      <div id="alertDetail" style="margin-top:6px; font-size:14px;"></div>
-      <div style="margin-top:6px; font-size:12px; color:var(--muted);">
-        Alert Target: <b>raiattiq25@gmail.com</b> &amp; <b>03241700913</b>
+    <div id="alertBanner" class="alert-box">
+      <div style="color: var(--danger); font-weight: 700;">SECURITY ALERT</div>
+      <div id="alertText" style="margin-top: 6px; font-size: 14px;"></div>
+      <div style="margin-top: 6px; font-size: 12px; color: var(--muted);">
+        Targets: <b>raiattiq25@gmail.com</b> &amp; <b>03241700913</b>
       </div>
-      <a id="waLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-wa">
-        Send Alert to 03241700913 (WhatsApp)
+      <a id="waAlertBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn-wa">
+        Alert on WhatsApp (03241700913)
       </a>
     </div>
 
-    <div id="loginBox" class="card" style="max-width:420px; margin:30px auto;">
-      <h2>Sign In</h2>
-      <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
-        Admin: <b>admin123</b> | Staff: <b>staff123</b> (3 wrong passwords lock login &amp; trigger alert)
+    <div id="loginCard" class="card" style="max-width: 420px; margin: 30px auto;">
+      <h2>Login</h2>
+      <p style="font-size: 12px; color: var(--muted); margin-bottom: 12px;">
+        Admin: <b>admin123</b> | Staff: <b>staff123</b> (3 wrong tries trigger alert)
       </p>
-      <input id="userInput" type="text" placeholder="Username (e.g. Attiq)" />
-      <input id="passInput" type="password" placeholder="Password" />
-      <button type="button" onclick="login()">Login</button>
-      <div id="loginMsg" style="color:var(--red); font-size:13px; min-height:18px;"></div>
+      <input id="username" type="text" placeholder="Username" />
+      <input id="password" type="password" placeholder="Password" />
+      <button type="button" onclick="loginUser()">Sign In</button>
+      <div id="loginFeedback" style="color: var(--danger); font-size: 13px; min-height: 18px;"></div>
     </div>
 
-    <div id="appBox" class="hidden">
+    <div id="dashboard" class="hidden">
       <div class="grid">
         <div class="card">
-          <h2>Add Stock</h2>
-          <input id="nameInput" type="text" placeholder="Item Name (e.g. Firewall Appliance)" />
-          <input id="qtyInput" type="number" placeholder="Quantity" />
-          <button type="button" onclick="addItem()">Save Item</button>
+          <h2>Add Stock Item</h2>
+          <input id="stockName" type="text" placeholder="Item Name" />
+          <input id="stockQty" type="number" placeholder="Quantity" />
+          <button type="button" onclick="addStockItem()">Add Item</button>
         </div>
 
         <div class="card">
-          <h2>Security Events Log</h2>
-          <div id="logsList">
-            <div style="color:var(--muted); font-size:13px;">No violations recorded yet.</div>
+          <h2>Security Alerts Log</h2>
+          <div id="alertsFeed">
+            <div style="color: var(--muted); font-size: 13px;">No security alerts yet.</div>
           </div>
         </div>
       </div>
 
       <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
-          <h2 style="margin:0;">Inventory</h2>
-          <button type="button" onclick="logout()" style="width:auto; background:#334155; color:#fff; margin:0;">Logout</button>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+          <h2 style="margin: 0;">Stock Inventory</h2>
+          <button type="button" onclick="logoutUser()" style="width: auto; margin: 0; background: #334155; color: #fff;">Logout</button>
         </div>
         <table>
           <thead>
             <tr>
               <th>Item</th>
-              <th>Qty</th>
-              <th>State</th>
+              <th>Quantity</th>
+              <th>Status</th>
               <th>Action</th>
             </tr>
           </thead>
-          <tbody id="invBody"></tbody>
+          <tbody id="stockRows"></tbody>
         </table>
+      </div>
+
+      <!-- PERSONAL CUSTOM SECTION -->
+      <div id="personalSection" class="card">
+        <h2>Custom Module</h2>
+        <div id="personalOutput" style="font-size: 14px; color: var(--muted);">
+          Add your custom UI or logic inside the PERSONAL CODE block below.
+        </div>
       </div>
     </div>
   </div>
 
   <script>
-    const ALERT_EMAIL = "raiattiq25@gmail.com";
-    const ALERT_PHONE = "923241700913";
+    const TARGET_EMAIL = "raiattiq25@gmail.com";
+    const TARGET_WHATSAPP = "923241700913";
 
-    let currentUser = null;
-    let currentRole = null;
-    let wrongCount = 0;
-    let lockedOut = false;
+    let activeUser = null;
+    let activeRole = null;
+    let failedLogins = 0;
+    let systemLocked = false;
 
-    let inventory = [
-      { name: "Cisco Managed Switch", qty: 12 },
-      { name: "YubiKey Hardware Token", qty: 4 },
-      { name: "Rack Server Node", qty: 9 }
+    let items = [
+      { name: "Cisco Switch", qty: 14 },
+      { name: "Security Token", qty: 3 },
+      { name: "Edge Server", qty: 7 }
     ];
 
-    function sendAlert(eventType, actor, info) {
-      const now = new Date().toLocaleString();
-      const summary = `${eventType} — ${info} (User: ${actor})`;
+    function raiseAlert(type, user, detail) {
+      const stamp = new Date().toLocaleString();
+      const message = `${type}: ${detail} (User: ${user})`;
 
-      document.getElementById("alertDetail").textContent = summary;
-      document.getElementById("alertBox").style.display = "block";
+      document.getElementById("alertText").textContent = message;
+      document.getElementById("alertBanner").style.display = "block";
 
-      const waText = encodeURIComponent(
-        `[SECURE NET ALERT]\\nEvent: ${eventType}\\nUser: ${actor}\\nDetails: ${info}\\nTime: ${now}\\nEmail: ${ALERT_EMAIL}`
+      const encoded = encodeURIComponent(
+        `[SECURE NET ALERT]\nType: ${type}\nUser: ${user}\nDetail: ${detail}\nTime: ${stamp}\nEmail: ${TARGET_EMAIL}`
       );
-      document.getElementById("waLink").href = `https://wa.me/${ALERT_PHONE}?text=${waText}`;
+      document.getElementById("waAlertBtn").href = `https://wa.me/${TARGET_WHATSAPP}?text=${encoded}`;
 
-      const logsList = document.getElementById("logsList");
-      if (logsList.textContent.includes("No violations recorded")) {
-        logsList.innerHTML = "";
+      const feed = document.getElementById("alertsFeed");
+      if (feed.textContent.includes("No security alerts yet")) {
+        feed.innerHTML = "";
       }
-      const row = document.createElement("div");
-      row.className = "log-box";
-      row.innerHTML = `<strong>[${now}] ${eventType}</strong><br>User: ${actor} | ${info}`;
-      logsList.prepend(row);
+
+      const entry = document.createElement("div");
+      entry.className = "log-entry";
+      entry.innerHTML = `<strong>[${stamp}] ${type}</strong><br>User: ${user} — ${detail}`;
+      feed.prepend(entry);
+
+      // Call personal hook if defined
+      if (typeof onPersonalAlert === "function") {
+        onPersonalAlert({ type, user, detail, stamp, email: TARGET_EMAIL });
+      }
     }
 
-    function login() {
-      const msg = document.getElementById("loginMsg");
-      if (lockedOut) {
-        msg.textContent = "Locked due to repeated failed logins. Alert sent.";
+    function loginUser() {
+      const feedback = document.getElementById("loginFeedback");
+      if (systemLocked) {
+        feedback.textContent = "Login locked due to repeated failed attempts.";
         return;
       }
 
-      const u = (document.getElementById("userInput").value || "").trim() || "Guest";
-      const p = document.getElementById("passInput").value;
+      const user = (document.getElementById("username").value || "").trim() || "Guest";
+      const pass = document.getElementById("password").value;
 
-      if (p === "admin123" || p === "staff123") {
-        currentUser = u;
-        currentRole = p === "admin123" ? "admin" : "staff";
-        wrongCount = 0;
-        msg.textContent = "";
-        document.getElementById("loginBox").classList.add("hidden");
-        document.getElementById("appBox").classList.remove("hidden");
-        const badgeCls = currentRole === "admin" ? "pill-admin" : "pill-staff";
-        document.getElementById("statusBadge").innerHTML =
-          `<b>${currentUser}</b> <span class="pill ${badgeCls}">${currentRole.toUpperCase()}</span>`;
-        renderInv();
+      if (pass === "admin123" || pass === "staff123") {
+        activeUser = user;
+        activeRole = pass === "admin123" ? "admin" : "staff";
+        failedLogins = 0;
+        feedback.textContent = "";
+
+        document.getElementById("loginCard").classList.add("hidden");
+        document.getElementById("dashboard").classList.remove("hidden");
+
+        const roleClass = activeRole === "admin" ? "badge-admin" : "badge-staff";
+        document.getElementById("sessionInfo").innerHTML =
+          `<b>${activeUser}</b> <span class="badge ${roleClass}">${activeRole.toUpperCase()}</span>`;
+
+        renderStockRows();
       } else {
-        wrongCount++;
-        msg.textContent = `Wrong password (${wrongCount}/3)`;
-        if (wrongCount >= 3) {
-          lockedOut = true;
-          msg.textContent = "Account locked after 3 failed attempts.";
-          sendAlert("Brute-Force Login Attempt", u, "3 failed login attempts blocked.");
+        failedLogins++;
+        feedback.textContent = `Invalid password (${failedLogins}/3)`;
+        if (failedLogins >= 3) {
+          systemLocked = true;
+          feedback.textContent = "System locked! Security alert raised.";
+          raiseAlert("Brute-Force Attempt", user, "3 failed login attempts blocked.");
         }
       }
     }
 
-    function logout() {
-      currentUser = null;
-      currentRole = null;
-      document.getElementById("passInput").value = "";
-      document.getElementById("appBox").classList.add("hidden");
-      document.getElementById("loginBox").classList.remove("hidden");
-      document.getElementById("statusBadge").textContent = "Logged Out";
+    function logoutUser() {
+      activeUser = null;
+      activeRole = null;
+      document.getElementById("password").value = "";
+      document.getElementById("dashboard").classList.add("hidden");
+      document.getElementById("loginCard").classList.remove("hidden");
+      document.getElementById("sessionInfo").textContent = "Logged Out";
     }
 
-    function renderInv() {
-      const body = document.getElementById("invBody");
-      body.innerHTML = "";
-      inventory.forEach((item, idx) => {
-        const low = item.qty < 5;
-        body.innerHTML += `
+    function renderStockRows() {
+      const tbody = document.getElementById("stockRows");
+      tbody.innerHTML = "";
+
+      items.forEach((item, index) => {
+        const isLow = item.qty < 5;
+        tbody.innerHTML += `
           <tr>
             <td>${item.name}</td>
             <td>${item.qty}</td>
-            <td style="color:${low ? "var(--red)" : "var(--green)"}; font-weight:700;">
-              ${low ? "Low Stock" : "Normal"}
+            <td style="color: ${isLow ? "var(--danger)" : "var(--ok)"}; font-weight: 700;">
+              ${isLow ? "Low Stock" : "Available"}
             </td>
-            <td><button type="button" class="btn-del" onclick="removeItem(${idx})">Delete</button></td>
+            <td>
+              <button type="button" class="btn-del" onclick="deleteStockItem(${index})">Delete</button>
+            </td>
           </tr>
         `;
       });
     }
 
-    function addItem() {
-      const name = (document.getElementById("nameInput").value || "").trim();
-      const qty = parseInt(document.getElementById("qtyInput").value, 10);
+    function addStockItem() {
+      const name = (document.getElementById("stockName").value || "").trim();
+      const qty = parseInt(document.getElementById("stockQty").value, 10);
+
       if (!name || Number.isNaN(qty) || qty <= 0) {
-        alert("Enter a valid item name and positive quantity.");
+        alert("Please enter a valid item name and quantity greater than 0.");
         return;
       }
+
       if (qty > 500) {
-        sendAlert("Bulk Quantity Anomaly", currentUser, `Added ${qty} units of ${name}`);
+        raiseAlert("Bulk Quantity Spike", activeUser, `Added ${qty} units of '${name}'`);
       }
-      inventory.push({ name, qty });
-      document.getElementById("nameInput").value = "";
-      document.getElementById("qtyInput").value = "";
-      renderInv();
+
+      items.push({ name, qty });
+      document.getElementById("stockName").value = "";
+      document.getElementById("stockQty").value = "";
+      renderStockRows();
     }
 
-    function removeItem(idx) {
-      const target = inventory[idx];
-      if (currentRole !== "admin") {
-        sendAlert("Unauthorized Delete", currentUser, `Attempted to delete '${target.name}'`);
-        alert("Blocked: Staff cannot delete stock. Security alert logged.");
+    function deleteStockItem(index) {
+      const target = items[index];
+      if (activeRole !== "admin") {
+        raiseAlert("Unauthorized Delete", activeUser, `Tried to delete '${target.name}'`);
+        alert("Permission denied: Only Admin can delete items.");
         return;
       }
-      inventory.splice(idx, 1);
-      renderInv();
+
+      items.splice(index, 1);
+      renderStockRows();
     }
+
+    // === PERSONAL CODE START ===
+    function onPersonalAlert(alertData) {
+      const box = document.getElementById("personalOutput");
+      if (box) {
+        box.textContent = `Last Alert Captured: ${alertData.type} (${alertData.stamp})`;
+      }
+    }
+    // === PERSONAL CODE END ===
   </script>
 </body>
-</html>"""
-
-@app.route("/")
-def home():
-    return render_template_string(HTML_PAGE)
-
-if __name__ == "__main__":
-    app.run(debug=True)
+</html>

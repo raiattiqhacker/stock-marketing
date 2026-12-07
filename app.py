@@ -4,7 +4,7 @@ app = Flask(__name__)
 
 ALERT_EMAIL = "raiattiq25@gmail.com"
 
-HTML_PAGE = r"""<!DOCTYPE html>
+HTML_PAGE = """<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -32,6 +32,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
     input, button { width: 100%; padding: 10px 12px; margin-bottom: 10px; border-radius: 6px; border: 1px solid #334155; background: #0F172A; color: var(--text); font-size: 14px; }
     button { background: var(--blue); color: #05080F; font-weight: 700; border: none; cursor: pointer; }
     .btn-del { background: var(--red); color: #fff; width: auto; padding: 6px 12px; margin: 0; }
+    .btn-reset { background: #334155; color: #F8FAFC; font-size: 12px; padding: 7px 10px; margin-top: 4px; }
     .alert-banner { display: none; background: rgba(239, 68, 68, 0.14); border: 1px solid var(--red); border-radius: 10px; padding: 15px; margin-bottom: 18px; }
     table { width: 100%; border-collapse: collapse; margin-top: 8px; }
     th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); font-size: 14px; }
@@ -61,9 +62,10 @@ HTML_PAGE = r"""<!DOCTYPE html>
       <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
         Admin: <b>admin123</b> | Staff: <b>staff123</b> (3 wrong passwords lock login &amp; trigger alert)
       </p>
-      <input id="userInput" type="text" placeholder="Username (e.g. Attiq)" autocomplete="username" />
-      <input id="passInput" type="password" placeholder="Password" autocomplete="current-password" />
+      <input id="userInput" type="text" placeholder="Username (e.g. Attiq)" autocomplete="off" />
+      <input id="passInput" type="password" placeholder="Password (admin123 or staff123)" autocomplete="new-password" />
       <button type="button" onclick="login()">Login</button>
+      <button type="button" class="btn-reset" onclick="resetAttempts()">Reset Lock / Attempts</button>
       <div id="loginMsg" style="color:var(--red); font-size:13px; min-height:18px;"></div>
     </div>
 
@@ -106,6 +108,8 @@ HTML_PAGE = r"""<!DOCTYPE html>
 
   <script>
     const TARGET_EMAIL = "raiattiq25@gmail.com";
+    const ADMIN_PASS = "admin123";
+    const STAFF_PASS = "staff123";
 
     let currentUser = null;
     let currentRole = null;
@@ -117,6 +121,14 @@ HTML_PAGE = r"""<!DOCTYPE html>
       { name: "YubiKey Hardware Token", qty: 4 },
       { name: "Rack Server Node", qty: 9 }
     ];
+
+    function resetAttempts() {
+      wrongCount = 0;
+      lockedOut = false;
+      document.getElementById("passInput").value = "";
+      document.getElementById("loginMsg").style.color = "var(--green)";
+      document.getElementById("loginMsg").textContent = "Attempts & lock reset. Try admin123 or staff123.";
+    }
 
     function sendAlert(eventType, actor, info) {
       const now = new Date().toLocaleString();
@@ -150,31 +162,36 @@ HTML_PAGE = r"""<!DOCTYPE html>
 
     function login() {
       const msg = document.getElementById("loginMsg");
+      msg.style.color = "var(--red)";
       const userEl = document.getElementById("userInput");
       const passEl = document.getElementById("passInput");
 
       if (lockedOut) {
-        msg.textContent = "Locked due to repeated failed logins. Alert sent.";
+        msg.textContent = "Locked due to 3 failed attempts. Click Reset Lock / Attempts.";
         return;
       }
 
-      const u = (userEl && userEl.value ? userEl.value : "").trim() || "Attiq";
-      const p = (passEl && passEl.value ? passEl.value : "").trim();
+      const u = String(userEl && userEl.value ? userEl.value : "").trim() || "Attiq";
+      const p = String(passEl && passEl.value ? passEl.value : "").trim().toLowerCase();
 
-      if (p === "admin123" || p === "staff123") {
+      if (p === ADMIN_PASS || p === STAFF_PASS) {
         currentUser = u;
-        currentRole = p === "admin123" ? "admin" : "staff";
+        currentRole = p === ADMIN_PASS ? "admin" : "staff";
         wrongCount = 0;
+        lockedOut = false;
         msg.textContent = "";
+
         document.getElementById("loginBox").classList.add("hidden");
         document.getElementById("appBox").classList.remove("hidden");
+
         const badgeCls = currentRole === "admin" ? "pill-admin" : "pill-staff";
         document.getElementById("statusBadge").innerHTML =
           `<b>${currentUser}</b> <span class="pill ${badgeCls}">${currentRole.toUpperCase()}</span>`;
+
         renderInv();
       } else {
         wrongCount++;
-        msg.textContent = `Wrong password (${wrongCount}/3)`;
+        msg.textContent = `Wrong password (${wrongCount}/3) — Use admin123 or staff123`;
         if (wrongCount >= 3) {
           lockedOut = true;
           msg.textContent = "Account locked after 3 failed attempts.";
@@ -186,6 +203,8 @@ HTML_PAGE = r"""<!DOCTYPE html>
     function logout() {
       currentUser = null;
       currentRole = null;
+      wrongCount = 0;
+      lockedOut = false;
       document.getElementById("passInput").value = "";
       document.getElementById("appBox").classList.add("hidden");
       document.getElementById("loginBox").classList.remove("hidden");
@@ -211,7 +230,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
     }
 
     function addItem() {
-      const name = (document.getElementById("nameInput").value || "").trim();
+      const name = String(document.getElementById("nameInput").value || "").trim();
       const qty = parseInt(document.getElementById("qtyInput").value, 10);
       if (!name || Number.isNaN(qty) || qty <= 0) {
         alert("Enter a valid item name and positive quantity.");

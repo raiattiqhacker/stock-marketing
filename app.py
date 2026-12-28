@@ -51,7 +51,7 @@ HTML_PAGE = """<!DOCTYPE html>
     <div id="loginBox" class="card" style="max-width:420px; margin:30px auto;">
       <h2>Sign In</h2>
       <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
-        Admin: <b>admin123</b> | Staff: <b>staff123</b> (3 wrong passwords lock login &amp; trigger alert)
+        3 wrong passwords lock login &amp; trigger alert
       </p>
       <input id="userInput" type="text" placeholder="Username (e.g. Attiq)" autocomplete="off" />
       <input id="passInput" type="password" placeholder="Password" autocomplete="new-password" />
@@ -96,8 +96,8 @@ HTML_PAGE = """<!DOCTYPE html>
   </div>
 
   <script>
-    const ADMIN_PASS = "admin123";
-    const STAFF_PASS = "staff123";
+    const ADMIN_PASS = "Admin@4826";   // <-- apna admin password yahan
+    const STAFF_PASS = "Staff@7359";   // <-- apna staff password yahan
     let currentUser = null, currentRole = null, wrongCount = 0, lockedOut = false;
 
     const $ = (id) => document.getElementById(id);
@@ -166,7 +166,7 @@ HTML_PAGE = """<!DOCTYPE html>
         return;
       }
       const u = $("userInput").value.trim() || "Attiq";
-      const p = $("passInput").value.trim().toLowerCase();
+      const p = $("passInput").value.trim();
 
       if (p === ADMIN_PASS || p === STAFF_PASS) {
         currentUser = u;
@@ -263,3 +263,4 @@ def receive_alert():
 
 if __name__ == "__main__":
     app.run(debug=True)
+
